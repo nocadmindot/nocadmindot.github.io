@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101d3a">
+<title>Shutdown Queue | Treasury FatPipe</title>
+<style>
+:root{color-scheme:dark;--navy:#101d3a;--navy2:#172b52;--blue:#2868dc;--cyan:#65c7ff;--bg:#eef3fa;--ink:#17243b;--muted:#71809a;--line:#e4eaf3;--green:#20c58b;--red:#ed4d5a;--shadow:0 18px 55px rgba(19,42,82,.14)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:radial-gradient(circle at 50% 0%,#e1ebfb 0,#f4f7fc 42%,#edf2f9 100%);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+.topbar{background:linear-gradient(115deg,#101d3a,#1c3970 70%,#214b8c);color:#fff;padding:19px max(20px,calc((100vw - 1040px)/2));box-shadow:0 8px 28px #12274a30}
+.top-inner{width:100%;max-width:none;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.brand-mark{width:43px;height:43px;border-radius:14px;background:#ffffff18;border:1px solid #ffffff35;display:grid;place-items:center;flex:none}
+.brand h1{font-size:clamp(18px,3vw,23px);letter-spacing:.2px;margin:0;font-weight:760}
+.brand p{margin:3px 0 0;color:#c3d5f5;font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
+.connection{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #ffffff30;background:#ffffff12;border-radius:30px;font-size:12px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#f5bd4f;box-shadow:0 0 0 4px #f5bd4f20}
+.dot.online{background:#38e1a4;box-shadow:0 0 0 4px #38e1a420}.dot.offline{background:#ff6572;box-shadow:0 0 0 4px #ff657220}
+main{width:100%;max-width:none;margin:0 auto;padding:25px clamp(12px,2vw,30px) 36px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.stat{background:#fff;border:1px solid #e7edf6;border-radius:17px;padding:15px 17px;box-shadow:0 5px 18px #1b37600a}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.1px;font-weight:750}
+.stat-value{font-size:25px;font-weight:800;margin-top:5px;color:#172b50;font-variant-numeric:tabular-nums}
+.stat-value.small{font-size:14px;padding-top:7px}
+.queue-wrap{background:#fff;border:1px solid #e3eaf4;border-radius:26px;box-shadow:var(--shadow);overflow:hidden;position:relative}
+.queue-head{padding:19px 23px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.queue-heading{font-size:13px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#61718c}
+.position{font-size:12px;font-weight:750;color:#245fc5;background:#edf4ff;border-radius:30px;padding:8px 12px}
+.stage{padding:9px 18px 4px;display:flex;flex-direction:column;align-items:center}
+.router-scene{width:min(100%,510px);position:relative;padding:22px 0 0}
+.router{position:relative;min-height:205px;border-radius:25px;background:linear-gradient(150deg,#243d69,#142747 70%,#0d1c35);box-shadow:0 17px 30px #13294a35,inset 0 1px #ffffff26;color:#fff;padding:22px 22px 24px;overflow:hidden;transition:background .35s,transform .45s,opacity .45s,filter .35s}
+.router:before{content:"";position:absolute;width:270px;height:270px;border:1px solid #ffffff12;border-radius:50%;right:-90px;top:-155px;box-shadow:0 0 0 24px #ffffff08,0 0 0 48px #ffffff05}
+.router-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.router-brand{font-size:11px;letter-spacing:2px;color:#c3d5ef;font-weight:800}
+.router-status{font-size:10px;letter-spacing:1px;color:#75e7bd;background:#35d6a21c;border:1px solid #65e5bd40;padding:6px 9px;border-radius:20px}
+.router-core{position:relative;z-index:1;text-align:center;padding:20px 0 6px}
+.branch-label{font-size:11px;color:#a9c3e7;letter-spacing:3px;font-weight:800}
+.branch-code{font-size:clamp(48px,11vw,78px);line-height:1.12;font-weight:900;letter-spacing:1px;margin-top:7px;text-shadow:0 4px 18px #0004;overflow-wrap:anywhere}
+.router-lights{display:flex;justify-content:center;gap:8px;margin-top:13px}
+.router-lights i{display:block;width:5px;height:5px;border-radius:50%;background:#5be0b4;box-shadow:0 0 8px #5be0b4}
+.router-lights i:nth-child(2){opacity:.55}.router-lights i:nth-child(3){opacity:.3}
+.router.confirmed{background:linear-gradient(145deg,#a92d3b,#7d172b 70%,#4c1426);filter:saturate(1.15)}
+.router.confirmed .router-status{color:#fff;background:#ffffff20;border-color:#ffffff55}
+.router.confirmed .router-lights i{background:#ffb4b9;box-shadow:0 0 8px #ffb4b9}
+.router.confirmed .branch-code{color:#fff}
+.power-area{position:relative;z-index:2;margin-top:-37px;display:flex;justify-content:center}
+.power-button{width:104px;height:104px;border-radius:50%;border:8px solid #fff;background:linear-gradient(145deg,#2e77f0,#174eb8);box-shadow:0 10px 25px #164ca94a,inset 0 2px 5px #ffffff45;color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .18s,background .3s,box-shadow .2s;touch-action:manipulation}
+.power-button:active{transform:scale(.94)}
+.power-button:focus-visible{outline:4px solid #80b7ff;outline-offset:4px}
+.power-button svg{width:40px;height:40px}
+.power-button:disabled{cursor:wait;opacity:.9}
+.power-button.confirmed{background:linear-gradient(145deg,#f16a72,#c9273b);box-shadow:0 10px 25px #c9273b40}
+.action-caption{text-align:center;font-size:12px;color:#64738c;font-weight:700;letter-spacing:.6px;margin:10px 0 0}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,510px);margin:22px 0 17px}
+.detail{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#f9fbfe;min-width:0}
+.detail span{display:block;font-size:10px;color:#8491a6;text-transform:uppercase;letter-spacing:1px;font-weight:800}
+.detail strong{display:block;font-size:14px;color:#233653;margin-top:5px;overflow-wrap:anywhere}
+
+
+.carousel-viewport{
+  position:relative;width:100%;height:440px;overflow-x:auto;overflow-y:hidden;
+  perspective:1200px;isolation:isolate;scroll-behavior:smooth;
+  scrollbar-width:thin;scrollbar-color:#477bd0 #eaf0f8;
+  padding:8px 10px 18px;overscroll-behavior-x:contain;
+}
+.carousel-viewport::-webkit-scrollbar{height:10px}
+.carousel-viewport::-webkit-scrollbar-track{background:#eaf0f8;border-radius:20px;margin:0 12px}
+.carousel-viewport::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#2868dc,#65a5ff);border-radius:20px;border:2px solid #eaf0f8}
+.carousel-track{
+  position:relative;display:flex;align-items:stretch;gap:18px;width:max-content;
+  min-width:100%;height:100%;padding:12px max(12px,calc((100vw - 430px)/2)) 16px;
+}
+.branch-slide{
+  position:relative;flex:0 0 clamp(270px,31vw,390px);height:100%;
+  opacity:.58;transform:scale(.91) translateY(9px);
+  filter:saturate(.72);z-index:1;
+  transition:transform .48s cubic-bezier(.2,.8,.2,1),opacity .48s ease,filter .48s ease,box-shadow .48s ease;
+  transform-origin:center center;cursor:pointer;
+}
+.branch-slide.is-current{
+  opacity:1;transform:scale(1) translateY(0);filter:none;z-index:3;cursor:default;
+}
+.branch-slide.is-confirmed{
+  opacity:.72;transform:scale(.86) translateY(13px);filter:saturate(.8);
+}
+.branch-slide.is-upcoming:hover,.branch-slide.is-upcoming:focus-within{
+  opacity:1;transform:scale(1.015) translateY(-3px);filter:none;z-index:4;
+  box-shadow:0 15px 34px #19355b20;border-radius:24px;
+}
+.branch-slide .router-scene{width:100%;padding-top:12px}
+.branch-slide .router{min-height:188px}
+.branch-slide .branch-code{font-size:clamp(42px,6vw,70px)}
+.branch-slide .power-area{margin-top:-34px}
+.branch-slide .power-button{width:92px;height:92px}
+.branch-slide .details{width:100%;margin:17px 0 0}
+.branch-slide .action-caption{margin-top:8px}
+.branch-slide.is-confirmed .router{background:linear-gradient(145deg,#b72e40,#771a2b 75%,#4b1424)}
+.branch-slide.is-confirmed .router-status{color:#fff;background:#ffffff20;border-color:#ffffff55}
+.branch-slide.is-confirmed .router-lights i{background:#ffb4b9;box-shadow:0 0 8px #ffb4b9}
+.branch-slide.is-upcoming .power-area,.branch-slide.is-upcoming .action-caption{opacity:.2;transition:opacity .35s ease}
+.branch-slide.is-upcoming:hover .power-area,.branch-slide.is-upcoming:hover .action-caption,
+.branch-slide.is-upcoming:focus-within .power-area,.branch-slide.is-upcoming:focus-within .action-caption{opacity:1}
+.branch-slide.is-upcoming .power-button{pointer-events:none}
+.branch-slide.is-current .power-button{pointer-events:auto}
+.branch-slide.just-confirmed{animation:confirmPulse .55s ease both}
+@keyframes confirmPulse{50%{transform:scale(1.045);filter:brightness(1.16)}}
+.carousel-hint{text-align:center;font-size:10px;font-weight:800;letter-spacing:1.1px;color:#91a0b5;margin:-2px 0 10px}
+@media(max-width:560px){
+ .carousel-viewport{height:410px;padding-left:6px;padding-right:6px}
+ .carousel-track{gap:12px;padding-left:calc((100vw - 82vw)/2);padding-right:calc((100vw - 82vw)/2)}
+ .branch-slide{flex-basis:82vw}
+ .branch-slide .router{min-height:178px;padding:18px 15px}
+ .branch-slide .branch-code{font-size:clamp(40px,12vw,62px)}
+ .branch-slide .power-button{width:84px;height:84px}
+ .branch-slide .details{gap:7px;margin-top:14px}
+ .branch-slide .detail{padding:10px}
+}
+
+.queue-foot{border-top:1px solid #edf1f7;padding:13px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:#8290a4;font-size:11px}\n.footer-scroll{flex:1;min-width:90px;max-width:520px;height:7px;cursor:ew-resize;accent-color:#2868dc}\n@media(max-width:560px){.queue-foot{gap:9px;padding:12px 12px}.footer-scroll{min-width:55px}.refresh-label{white-space:nowrap}.queue-foot #serverClock{white-space:nowrap}}
+.refresh-label{display:flex;align-items:center;gap:7px}
+.spin{width:12px;height:12px;border:2px solid #d5deeb;border-top-color:#3976d7;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:52px 22px 55px;text-align:center}
+.empty-icon{width:76px;height:76px;margin:0 auto 18px;border-radius:24px;background:#e9f9f2;color:#16a878;display:grid;place-items:center}
+.empty h2{font-size:24px;margin:0;color:#183254}.empty p{font-size:13px;color:#8290a4;line-height:1.6;max-width:330px;margin:9px auto 0}
+.error-banner{display:none;margin:0 0 14px;padding:12px 15px;border-radius:13px;background:#fff0f1;border:1px solid #ffd6da;color:#a82c3b;font-size:12px;line-height:1.5}
+.error-banner.show{display:block}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#172b4e;color:#fff;padding:12px 17px;border-radius:30px;font-size:12px;box-shadow:0 8px 28px #13294a40;transition:.25s;z-index:10;max-width:calc(100vw - 30px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.card-exit{animation:cardExit .48s ease forwards}
+@keyframes cardExit{to{opacity:0;transform:translateY(-24px) scale(.97);filter:blur(3px)}}
+.footer{text-align:center;color:#91a0b5;font-size:10px;margin-top:18px;letter-spacing:.4px}
+@media(max-width:560px){
+ .topbar{padding:15px 16px}.brand-mark{width:39px;height:39px;border-radius:12px}.brand p{font-size:9px;letter-spacing:1px}
+ .connection{padding:8px 9px;font-size:10px;gap:6px}
+ main{padding:17px 12px 28px}.stats{gap:9px;margin-bottom:13px}.stat{padding:12px 13px;border-radius:14px}.stat-value{font-size:22px}
+ .queue-wrap{border-radius:21px}.queue-head{padding:16px 15px 0}.stage{padding-left:12px;padding-right:12px}
+ .router-scene{padding-top:17px}.router{min-height:190px;border-radius:21px;padding:19px 17px}
+ .branch-code{font-size:clamp(45px,13vw,68px)}.power-button{width:94px;height:94px;border-width:7px}
+ .details{gap:8px;margin-top:20px}.detail{padding:11px 12px}.detail strong{font-size:13px}
+ .queue-foot{padding:12px 14px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<!--
+<header class="topbar">
+ <div class="top-inner">
+  <div class="brand">
+   <div class="brand-mark" aria-hidden="true">
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="white" stroke-width="1.6"/><path d="m4.5 8.7 7.5 4.2 7.5-4.2M12 13v6.5M8 6.3l8 4.5" stroke="white" stroke-width="1.4" opacity=".8"/></svg>
+   </div>
+   <div><h1>Shutdown Queue</h1><p>Treasury FatPipe · Admin Console</p></div>
+  </div>
+  
+ </div>
+</header> -->
+<main>
+ <div class="connection" aria-live="polite"><i class="dot" id="connectionDot"></i><span id="connectionText">Connecting</span></div>
+ <div class="stats">
+  <div class="stat"><div class="stat-label">Pending Requests</div><div class="stat-value" id="pendingCount">—</div></div>
+  <div class="stat"><div class="stat-label">Last Refreshed</div><div class="stat-value small" id="lastRefreshed">Waiting for API…</div></div>
+ </div>
+ <div class="error-banner" id="errorBanner" role="alert"></div>
+ <section class="queue-wrap" id="queueCard" aria-label="Current shutdown request">
+  <div class="queue-head">
+   <div class="queue-heading">Current request</div>
+   <div class="position" id="queuePosition">Queue —</div>
+  </div>
+  <div class="stage" id="requestStage">
+   <div class="carousel-viewport" id="carouselViewport" aria-label="Shutdown request carousel">
+    <div class="carousel-track" id="carouselTrack"></div>
+   </div>
+   <div class="carousel-hint" id="carouselHint">CURRENT REQUEST · NEXT BRANCHES TO THE RIGHT</div>
+  </div>
+  <div class="empty" id="emptyState" hidden>
+   <div class="empty-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+   <h2>All Requests Cleared</h2>
+   <p>There are no pending shutdown requests at the moment. New requests will appear here automatically.</p>
+  </div>
+  <div class="queue-foot"><span class="refresh-label"><i class="spin"></i><span>Auto-refresh · 2.5 seconds</span></span><input id="carouselScroll" class="footer-scroll" type="range" min="0" max="1000" value="0" aria-label="Scroll through confirmed and upcoming branches"><span id="serverClock">Server time —</span></div>
+ </section>
+ <div class="footer">TREASURY FATPIPE SHUTDOWN MANAGEMENT · ASIA/KOLKATA</div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ================= API CONFIGURATION =================
+   Paste the deployed Apps Script Web App URL below.
+   Example: https://script.google.com/macros/s/DEPLOYMENT_ID/exec
+====================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbyxOWkiz_4opisBaheS3aC-ucmyttM3q_ab0VR4yhGoXMMcmgUAVINVFR6cCHduEDFP/exec';
+const REFRESH_INTERVAL_MS = 2500;
+const API_TIMEOUT_MS = 12000;
+
+const $ = id => document.getElementById(id);
+let currentRequest = null;
+let pendingRequests = [];
+// Confirmed cards remain in this session and stay on the left of the active request.
+let confirmedHistory = [];
+let isBusy = false;
+let isFetching = false;
+let refreshTimer = null;
+let lastSuccessAt = 0;
+let toastTimer = null;
+let latestServerTime = '';
+
+function setConnection(state, label) {
+  $('connectionDot').className = 'dot ' + state;
+  $('connectionText').textContent = label;
+}
+function showError(message) {
+  $('errorBanner').textContent = message;
+  $('errorBanner').classList.add('show');
+}
+function clearError() {
+  $('errorBanner').textContent = '';
+  $('errorBanner').classList.remove('show');
+}
+function showToast(message) {
+  $('toast').textContent = message;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
+}
+function updateRefreshStamp(serverTime) {
+  const now = new Date();
+  $('lastRefreshed').textContent = now.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+  $('serverClock').textContent = serverTime ? 'Server · ' + serverTime : 'Updated just now';
+}
+function jsonp(action, params = {}) {
+  return new Promise((resolve, reject) => {
+    if (!API_URL || API_URL.includes('PASTE_YOUR_')) {
+      reject(new Error('Configure API_URL in Admin.html before using the application.'));
+      return;
+    }
+    const callbackName = '__fatpipeJsonp_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    const script = document.createElement('script');
+    const url = new URL(API_URL);
+    url.searchParams.set('action', action);
+    url.searchParams.set('callback', callbackName);
+    url.searchParams.set('_', String(Date.now()));
+    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+
+    let settled = false;
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    };
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('API request timed out. Check your connection and deployment access.'));
+    }, API_TIMEOUT_MS);
+
+    window[callbackName] = data => {
+      cleanup();
+      if (!data || typeof data !== 'object') {
+        reject(new Error('Invalid response received from the API.'));
+      } else if (!data.success && !data.alreadyConfirmed) {
+        reject(new Error(data.error || data.message || 'API request failed.'));
+      } else {
+        resolve(data);
+      }
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Unable to reach the API. Check the Web App URL and Google sign-in access.'));
+    };
+    script.src = url.toString();
+    document.head.appendChild(script);
+  });
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+function syncFooterScrollbar() {
+  const viewport = $('carouselViewport');
+  const slider = $('carouselScroll');
+  if (!viewport || !slider) return;
+  const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  slider.max = String(Math.max(1, max));
+  slider.value = String(Math.min(max, viewport.scrollLeft));
+  slider.disabled = max <= 0;
+}
+
+$('carouselScroll').addEventListener('input', event => {
+  $('carouselViewport').scrollTo({left:Number(event.target.value),behavior:'auto'});
+});
+$('carouselViewport').addEventListener('scroll', syncFooterScrollbar, {passive:true});
+window.addEventListener('resize', syncFooterScrollbar);
+
+function renderQueue() {
+  $('pendingCount').textContent = String(pendingRequests.length);
+  const track = $('carouselTrack');
+  const viewport = $('carouselViewport');
+
+  if (!pendingRequests.length && !confirmedHistory.length) {
+    currentRequest = null;
+    $('requestStage').hidden = true;
+    $('emptyState').hidden = false;
+    $('queuePosition').textContent = 'Queue empty';
+    track.innerHTML = '';
+    return;
+  }
+
+  $('emptyState').hidden = true;
+  $('requestStage').hidden = false;
+  currentRequest = pendingRequests[0] || null;
+  $('queuePosition').textContent = pendingRequests.length
+    ? '1 of ' + pendingRequests.length + ' pending'
+    : 'No pending requests';
+
+  const allCards = [
+    ...confirmedHistory.map(request => ({...request, _confirmed:true})),
+    ...pendingRequests.map((request,index) => ({...request, _confirmed:false, _current:index===0}))
+  ];
+
+  const oldScroll = viewport.scrollLeft;
+  const hadCards = track.children.length > 0;
+
+  track.innerHTML = allCards.map((request,index) => {
+    const confirmed = !!request._confirmed;
+    const current = !!request._current;
+    const upcoming = !confirmed && !current;
+    const status = confirmed ? '✓ CONFIRMED' : (current ? '● PENDING' : 'UP NEXT');
+    return `
+      <article class="branch-slide ${confirmed?'is-confirmed':current?'is-current':'is-upcoming'}"
+        data-branch-id="${escapeHtml(request.branchId)}"
+        tabindex="${upcoming?0:-1}"
+        aria-label="${escapeHtml(request.branchId)} ${confirmed?'confirmed':current?'current pending request':'upcoming request'}">
+        <div class="router-scene">
+          <div class="router">
+            <div class="router-top"><span class="router-brand">FATPIPE NETWORK</span><span class="router-status">${status}</span></div>
+            <div class="router-core"><div class="branch-label">BRANCH CODE</div><div class="branch-code">${escapeHtml(request.branchId||'BR —')}</div><div class="router-lights"><i></i><i></i><i></i></div></div>
+          </div>
+          <div class="power-area">
+            ${current ? `<button class="power-button" id="powerButton" type="button" aria-label="Confirm shutdown request" ${isBusy?'disabled':''}>
+              <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 5v19" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M13.5 12.8a18 18 0 1 0 21 0" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>
+            </button>` : `<div class="power-button ${confirmed?'confirmed':''}" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 5v19" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M13.5 12.8a18 18 0 1 0 21 0" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg></div>`}
+          </div>
+          <div class="action-caption">${confirmed?'SHUTDOWN CONFIRMED':current?(isBusy?'CONFIRMING REQUEST…':'CONFIRM SHUTDOWN'):'UPCOMING REQUEST'}</div>
+        </div>
+        <div class="details">
+          <div class="detail"><span>Request date</span><strong>${escapeHtml(request.date||'Not available')}</strong></div>
+          <div class="detail"><span>Request time</span><strong>${escapeHtml(request.time||'Not available')}</strong></div>
+        </div>
+      </article>`;
+  }).join('');
+
+  const button = $('powerButton');
+  if (button) button.addEventListener('click',confirmCurrentRequest);
+  requestAnimationFrame(syncFooterScrollbar);
+
+  // Keep the active pending card centred. On routine refreshes, preserve the
+  // user's horizontal scroll position unless the active card has changed.
+  const active = track.querySelector('.branch-slide.is-current');
+  if (active) {
+    const activeId = active.dataset.branchId;
+    const previousActiveId = viewport.dataset.activeBranchId || '';
+    if (!hadCards || previousActiveId !== activeId) {
+      requestAnimationFrame(() => {
+        const target = active.offsetLeft - (viewport.clientWidth - active.clientWidth) / 2;
+        viewport.scrollTo({left:Math.max(0,target),behavior:'smooth'});
+        setTimeout(syncFooterScrollbar, 520);
+      });
+    } else {
+      viewport.scrollLeft = oldScroll;
+    }
+    viewport.dataset.activeBranchId = activeId;
+  } else {
+    viewport.dataset.activeBranchId = '';
+  }
+
+  // Hovering an upcoming card brings it visually forward and scrolls it fully
+  // into view without making it confirmable.
+  track.querySelectorAll('.branch-slide.is-upcoming').forEach(card => {
+    card.addEventListener('mouseenter', () => {
+      const rect = card.getBoundingClientRect();
+      const view = viewport.getBoundingClientRect();
+      if (rect.left < view.left + 12) viewport.scrollBy({left:rect.left-view.left-24,behavior:'smooth'});
+      else if (rect.right > view.right - 12) viewport.scrollBy({left:rect.right-view.right+24,behavior:'smooth'});
+    });
+  });
+}
+
+async function refreshQueue(force = false) {
+  if (isFetching || isBusy) return;
+  if (!force && document.hidden) return;
+  isFetching = true;
+  try {
+    const data = await jsonp('list');
+    const incoming = Array.isArray(data.requests) ? data.requests : [];
+    // Keep the Branch ID identity. If another admin confirmed it, it vanishes
+    // from the backend list and the next row becomes the current request.
+    pendingRequests = incoming;
+    lastSuccessAt = Date.now();
+    latestServerTime = data.serverTime || '';
+    setConnection('online', 'Connected');
+    clearError();
+    updateRefreshStamp(latestServerTime);
+    renderQueue();
+  } catch (err) {
+    setConnection('offline', 'Connection issue');
+    showError(err.message);
+  } finally {
+    isFetching = false;
+  }
+}
+
+async function confirmCurrentRequest() {
+  if (isBusy || !currentRequest) return;
+  // Snapshot the unique Branch ID before any asynchronous operation.
+  // Branch ID is the unique request key. The server re-finds this ID
+  // under a lock, so a changed queue position cannot target another row.
+  const selected = {branchId: String(currentRequest.branchId || '').trim()};
+  if (!selected.branchId) {
+    showError('The current request has no Branch ID. Refresh the queue.');
+    return;
+  }
+
+  isBusy = true;
+  const activeButton = $('powerButton');
+  if (activeButton) activeButton.disabled = true;
+  const activeCaption = document.querySelector('.branch-slide.is-current .action-caption');
+  if (activeCaption) activeCaption.textContent = 'CONFIRMING REQUEST…';
+  clearError();
+
+  try {
+    const result = await jsonp('confirm', {branchId: selected.branchId});
+    if (result.alreadyConfirmed) {
+      showToast(result.message || 'Already confirmed by another administrator.');
+    } else {
+      const completed = pendingRequests.find(item => String(item.branchId).trim() === selected.branchId);
+      if (completed && !confirmedHistory.some(item => String(item.branchId).trim() === selected.branchId)) {
+        confirmedHistory.push({...completed});
+      }
+      const activeSlide = document.querySelector('.branch-slide.is-current');
+      if (activeSlide) {
+        activeSlide.classList.add('just-confirmed');
+        const status = activeSlide.querySelector('.router-status');
+        if (status) status.textContent = '✓ CONFIRMED';
+      }
+      showToast('Confirmed · ' + selected.branchId);
+      await new Promise(resolve => setTimeout(resolve, 520));
+    }
+    await refreshAfterConfirmation();
+  } catch (err) {
+    showError(err.message);
+    setConnection('offline', 'Connection issue');
+    // Refresh to discover whether the server completed the write despite a
+    // lost response. The server's row status remains authoritative.
+    await refreshAfterConfirmation();
+  } finally {
+    $('queueCard').classList.remove('card-exit');
+    isBusy = false;
+    renderQueue();
+  }
+}
+
+async function refreshAfterConfirmation() {
+  try {
+    const data = await jsonp('list');
+    pendingRequests = Array.isArray(data.requests) ? data.requests : [];
+    latestServerTime = data.serverTime || '';
+    setConnection('online', 'Connected');
+    clearError();
+    updateRefreshStamp(latestServerTime);
+  } catch (err) {
+    // Keep the previous queue if the immediate follow-up refresh fails.
+    showError('Confirmation response received, but queue refresh failed: ' + err.message);
+  }
+}
+
+async function initialise() {
+  if (!API_URL || API_URL.includes('PASTE_YOUR_')) {
+    setConnection('offline', 'API not configured');
+    showError('Set API_URL near the top of the JavaScript section to your deployed Apps Script Web App URL.');
+    $('pendingCount').textContent = '—';
+    $('requestStage').hidden = true;
+    $('emptyState').hidden = false;
+    $('emptyState').querySelector('h2').textContent = 'API Configuration Required';
+    $('emptyState').querySelector('p').textContent = 'Add your deployed Apps Script Web App URL in API_URL, then reload this page.';
+    return;
+  }
+  try {
+    const test = await jsonp('test');
+    setConnection('online', 'Connected');
+    latestServerTime = test.serverTime || '';
+    await refreshQueue(true);
+  } catch (err) {
+    setConnection('offline', 'Connection issue');
+    showError(err.message);
+  }
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => refreshQueue(), REFRESH_INTERVAL_MS);
+}
+
+// The active card attaches its own power-button handler when rendered.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshQueue(true);
+});
+window.addEventListener('online', () => refreshQueue(true));
+window.addEventListener('beforeunload', () => {
+  if (refreshTimer) clearInterval(refreshTimer);
+});
+
+initialise();
+</script>
+</body>
+</html>
