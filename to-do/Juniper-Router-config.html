@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juniper Router · Pending Treasuries</title>
+<style>
+:root{--navy:#102b4e;--navy2:#173d68;--bg:#f3f6fa;--line:#dce4ed;--text:#1d2b3a;--muted:#64748b;--blue:#1769aa;--green:#16834a;--red:#c0392b;--shadow:0 8px 28px rgba(16,43,78,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(115deg,var(--navy),var(--navy2));color:#fff;padding:22px clamp(16px,3vw,38px);box-shadow:0 3px 12px #102b4e25}
+.head{max-width:1600px;margin:auto;display:flex;align-items:center;gap:14px}.mark{width:42px;height:42px;border:1px solid #ffffff55;border-radius:11px;display:grid;place-items:center;font-size:21px;background:#ffffff12}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:650}.subtitle{color:#c8d7e8;font-size:12px;margin-top:4px}
+main{max-width:100%;margin:24px auto;padding:0 clamp(12px,2.5vw,30px)}
+.filters,.table-card{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.filters{padding:17px 18px;margin-bottom:18px;display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:6px;min-width:170px}.field label{font-size:12px;font-weight:650;color:#46566a}
+.done-filter{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 8px;color:#34465b;font-size:12px;font-weight:650;white-space:nowrap}
+.done-filter input{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+input,select{font:inherit;color:var(--text);border:1px solid #cbd5e1;border-radius:7px;padding:9px 10px;background:#fff;min-width:0;width:100%;outline:none}
+input:focus,select:focus{border-color:#4b91cb;box-shadow:0 0 0 3px #1769aa18}
+.btn{border:0;border-radius:7px;padding:10px 15px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.btn:disabled{opacity:.55;cursor:not-allowed}.primary{background:var(--blue);color:#fff}.secondary{background:#edf2f7;color:#30445a;border:1px solid #d8e1eb}.view{background:#eaf3fb;color:#155a91;border:1px solid #cfe2f4;padding:8px 10px}.update{background:#16834a;color:white;padding:8px 11px}
+.results-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;flex-wrap:wrap}
+.table-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.table-tools .search-box{width:min(360px,100%);min-width:210px}
+.table-tools .page-size{width:100px}
+.pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;flex-wrap:wrap}
+.page-buttons{display:flex;align-items:center;gap:6px}
+.page-buttons .btn{padding:7px 10px}
+.page-buttons .btn.active{background:var(--blue);color:#fff}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{background:#e2eaf3}
+.sort-indicator{display:inline-block;margin-left:5px;color:#1769aa;font-size:10px}
+.table-wrap{overflow:auto;max-height:calc(100vh - 280px);min-height:160px;border-radius:0 0 13px 13px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1600px;font-size:12px}
+th{position:sticky;top:0;z-index:2;background:#edf2f7;color:#34465b;text-align:left;font-size:11px;letter-spacing:.02em;font-weight:700;padding:12px 9px;border-bottom:1px solid #d7e0e9;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #e8edf2;vertical-align:middle;background:#fff}
+tbody tr:hover td{background:#fbfdff}
+td input,td select{font-size:12px;padding:8px 7px;min-width:110px;border-radius:6px}
+td .wide{min-width:0px;max-width: 100%;}td .treasury{min-width:235px}td .datetime{font-weight:650;color:#40536a;white-space:nowrap;min-width:140px;padding:6px 3px}
+td.actions{white-space:nowrap}.empty{text-align:center;padding:35px;color:var(--muted)}
+.spinner{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.toast-area{position:fixed;right:18px;top:18px;z-index:1000;display:grid;gap:9px;max-width:min(380px,calc(100vw - 36px))}
+.toast{padding:12px 15px;border-radius:9px;color:white;box-shadow:0 8px 24px #0002;font-size:13px;animation:appear .18s ease}.toast.success{background:#16834a}.toast.error{background:#b9382d}.toast.info{background:#285d89}@keyframes appear{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.modal-backdrop{position:fixed;inset:0;background:#0b1d32a6;display:none;align-items:center;justify-content:center;padding:18px;z-index:500}
+.modal-backdrop.open{display:flex}.modal{width:min(850px,100%);max-height:min(88vh,900px);background:white;border-radius:13px;box-shadow:0 20px 70px #0004;display:flex;flex-direction:column;overflow:hidden}
+.modal-head{padding:17px 20px;background:var(--navy);color:white;display:flex;align-items:center;justify-content:space-between;gap:12px}.modal-head h2{font-size:16px;margin:0}.close{background:transparent;border:0;color:white;font-size:25px;cursor:pointer;line-height:1}
+.modal-body{padding:18px 20px;overflow:auto}.config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.config-item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}.config-label{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px;white-space:pre-wrap}.config-value{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;min-height:18px}
+.loading-state{text-align:center;color:var(--muted);padding:28px}
+@media(max-width:650px){header{padding:17px 15px}h1{font-size:17px}.filters{align-items:stretch}.field{flex:1 1 135px;min-width:125px}.filters .btn{flex:1}.config-grid{grid-template-columns:1fr}.modal-body{padding:14px}.modal-head{padding:14px 16px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>Juniper Router · Pending Treasuries</h1><div class="subtitle">Configuration and treasury activity manager</div></div></div></header>
+
+<main>
+<section class="filters" aria-label="Date range filter">
+  <div class="field"><label for="fromDate">From Date</label><input id="fromDate" type="date"></div>
+  <div class="field"><label for="toDate">To Date</label><input id="toDate" type="date"></div>
+  <label class="done-filter"><input id="hideDone" type="checkbox" checked> Hide Done Rows</label>
+  <button class="btn primary" id="searchBtn">Search</button>
+  <button class="btn secondary" id="resetBtn">Reset</button>
+</section>
+<section class="table-card">
+  <div class="results-line"><span id="resultLabel">Choose a date range and search records.</span><span id="loadingLabel"></span></div>
+  <div class="table-tools">
+    <input class="search-box" id="tableSearch" type="search" placeholder="Search all columns…" aria-label="Search all table columns">
+    <label for="pageSize">Rows per page</label>
+    <select class="page-size" id="pageSize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
+    <span id="matchLabel"></span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th class="sortable" data-col="0">Treasury <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="1">Allowed Date &amp; Time <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="2">Juniper Router Working Ports <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="3">Remote Access Type <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="4">Access Code <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="5">Remote Access PC IP &amp; Asset ID <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="6">Admin Name &amp; Contact Number <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="7">Remarks <span class="sort-indicator"></span></th>
+        <th class="sortable" data-col="8">Status <span class="sort-indicator"></span></th>
+        <th>Config</th><th>Action</th>
+      </tr></thead>
+      <tbody id="recordsBody"><tr><td colspan="11" class="empty">Select dates, then click Search Records.</td></tr></tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <span id="pageInfo">No records</span>
+    <div class="page-buttons" id="pageButtons"></div>
+  </div>
+</section>
+</main>
+<div class="toast-area" id="toastArea" aria-live="polite"></div>
+<div class="modal-backdrop" id="configBackdrop" role="dialog" aria-modal="true" aria-labelledby="configTitle">
+  <div class="modal"><div class="modal-head"><h2 id="configTitle">Treasury Configuration</h2><button class="close" id="closeModal" aria-label="Close">&times;</button></div>
+    <div class="modal-body" id="configContent"></div>
+  </div>
+</div>
+<script>
+'use strict';
+// Paste the deployed Google Apps Script Web App URL ending in /exec.
+const API_URL = 'https://script.google.com/macros/s/AKfycbwvxk1WnyrSimqcjDAaIbBWsRLQslO38no_jhDqM-So73CzItYEcYcqT2NxFHfPKr6ESQ/exec';
+const REMOTE_OPTIONS = [
+  'AnyDesk (both Windows& Linux PC)',
+  'Ultra Viewer (for windows PC)',
+  'Manage Engine Remote Access'
+];
+const STATUS_OPTIONS = ['Done', 'Pending', 'Access Taken'];
+const $ = id => document.getElementById(id);
+
+function toast(message, type='info') {
+  const el=document.createElement('div'); el.className='toast '+type; el.textContent=message;
+  $('toastArea').appendChild(el); setTimeout(()=>el.remove(),4500);
+}
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function ensureApi() {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:$|\?)/.test(API_URL)) {
+    throw new Error('Set API_URL in index.html to your deployed Apps Script Web App /exec URL.');
+  }
+}
+function jsonp(params) {
+  return new Promise((resolve,reject)=>{
+    const callback='juniperCb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+    const script=document.createElement('script');
+    const timeout=setTimeout(()=>finish(new Error('The API request timed out. Check deployment and access permissions.')),25000);
+    function finish(err,data){clearTimeout(timeout);delete window[callback];script.remove();err?reject(err):resolve(data);}
+    window[callback]=data=>finish(null,data);
+    script.onerror=()=>finish(new Error('Could not reach the Apps Script API. Check the /exec URL and deployment access.'));
+    const query=new URLSearchParams({...params,callback});
+    script.src=API_URL+'?'+query.toString(); document.head.appendChild(script);
+  });
+}
+function setLoading(on, label='Loading…') {
+  $('searchBtn').disabled=on; $('resetBtn').disabled=on;
+  $('loadingLabel').innerHTML=on?'<span class="spinner"></span> '+escapeHtml(label):'';
+}
+function formatDateTime(iso,time) {
+  if(!iso)return '';
+  const p=iso.split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]} · ${time||''}`:`${iso} · ${time||''}`;
+}
+function inputCell(value, cls='') {
+  return `<input class="${cls}" type="text" value="${escapeHtml(value)}">`;
+}
+function selectCell(value, options, allowUnknown=false) {
+  const opts=options.slice();
+  if(allowUnknown && value && !opts.includes(value)) opts.unshift(value);
+  const blank='<option value="">— Select —</option>';
+  return `<select>${blank+opts.map(v=>`<option value="${escapeHtml(v)}" ${v===value?'selected':''}>${escapeHtml(v)}</option>`).join('')}</select>`;
+}
+let loadedRowCount=0;
+let currentPage=1;
+let sortColumn=-1;
+let sortDirection=1;
+function cellValue(tr,index) {
+  const td=tr.cells[index];
+  if(!td)return '';
+  if(index===1)return td.dataset.sort||td.textContent.trim();
+  const control=td.querySelector('input,select');
+  return control?control.value:td.textContent.trim();
+}
+function applyTableView() {
+  const body=$('recordsBody');
+  const all=[...body.querySelectorAll('tr[data-row]')];
+  const query=$('tableSearch').value.trim().toLocaleLowerCase();
+  const hideDone=$('hideDone').checked;
+  let filtered=all.filter(tr=>{
+    const status=tr.cells[8]?.querySelector('select')?.value||'';
+    if(hideDone&&status.trim().toLowerCase()==='done')return false;
+    if(query) {
+      const values=[...tr.cells].slice(0,9).map((td,i)=>cellValue(tr,i)).join(' ').toLocaleLowerCase();
+      if(!values.includes(query))return false;
+    }
+    return true;
+  });
+  if(sortColumn>=0) {
+    filtered.sort((a,b)=>{
+      const av=cellValue(a,sortColumn),bv=cellValue(b,sortColumn);
+      return av.localeCompare(bv,undefined,{numeric:true,sensitivity:'base'})*sortDirection;
+    });
+    filtered.forEach(tr=>body.appendChild(tr));
+  }
+  all.forEach(tr=>{tr.hidden=true;});
+  const pageSize=Number($('pageSize').value)||25;
+  const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+  currentPage=Math.min(currentPage,totalPages);
+  const start=(currentPage-1)*pageSize;
+  filtered.slice(start,start+pageSize).forEach(tr=>{tr.hidden=false;});
+  $('resultLabel').textContent=`${filtered.length} shown · ${loadedRowCount} total record(s)${hideDone?' · Done rows hidden':''}`;
+  $('matchLabel').textContent=query?`${filtered.length} matching record(s)`:''; 
+  $('pageInfo').textContent=filtered.length?`Showing ${start+1}–${Math.min(start+pageSize,filtered.length)} of ${filtered.length}`:'No matching records';
+  const buttons=$('pageButtons');
+  buttons.innerHTML='';
+  const addButton=(label,page,disabled=false,active=false)=>{
+    const b=document.createElement('button');b.className='btn secondary'+(active?' active':'');b.textContent=label;b.disabled=disabled;
+    b.addEventListener('click',()=>{currentPage=page;applyTableView();});
+    buttons.appendChild(b);
+  };
+  addButton('‹',Math.max(1,currentPage-1),currentPage===1);
+  let first=Math.max(1,currentPage-2),last=Math.min(totalPages,first+4);
+  first=Math.max(1,last-4);
+  for(let n=first;n<=last;n++)addButton(String(n),n,false,n===currentPage);
+  addButton('›',Math.min(totalPages,currentPage+1),currentPage===totalPages);
+  document.querySelectorAll('th.sortable').forEach(th=>{
+    const active=Number(th.dataset.col)===sortColumn;
+    th.querySelector('.sort-indicator').textContent=active?(sortDirection===1?'▲':'▼'):'↕';
+  });
+}
+function applyDoneFilter(){currentPage=1;applyTableView();}
+function renderRows(rows) {
+  const body=$('recordsBody');
+  loadedRowCount=rows.length;currentPage=1;sortColumn=-1;sortDirection=1;
+  if(!rows.length){
+    body.innerHTML='<tr><td colspan="11" class="empty">No records found for the selected date range.</td></tr>';
+    $('resultLabel').textContent='0 record(s) found';$('pageInfo').textContent='No records';$('pageButtons').innerHTML='';$('matchLabel').textContent='';
+    return;
+  }
+  body.innerHTML=rows.map(r=>`
+    <tr data-row="${Number(r.row)}" data-original-treasury="${escapeHtml(r.treasury)}">
+      <td>${inputCell(r.treasury,'treasury')}</td>
+      <td data-sort="${escapeHtml((r.allowedDate||'')+' '+(r.time||''))}"><div class="datetime">${escapeHtml(formatDateTime(r.allowedDate,r.time))}</div></td>
+      <td>${inputCell(r.workingPorts,'wide')}</td>
+      <td>${selectCell(r.remoteType,REMOTE_OPTIONS,true)}</td>
+      <td>${inputCell(r.accessCode,'wide')}</td>
+      <td>${inputCell(r.pcDetails,'wide')}</td>
+      <td>${inputCell(r.adminContact,'wide')}</td>
+      <td>${inputCell(r.remarks,'wide')}</td>
+      <td>${selectCell(r.status,STATUS_OPTIONS,false)}</td>
+      <td class="actions"><button class="btn view" data-action="config">View</button></td>
+      <td class="actions"><button class="btn update" data-action="update">Update</button></td>
+    </tr>`).join('');
+  applyTableView();
+}
+async function searchRecords() {
+  try{
+    ensureApi();
+    const from=$('fromDate').value,to=$('toDate').value;
+    if(from&&to&&from>to){toast('From Date cannot be later than To Date.','error');return;}
+    setLoading(true,'Fetching records…');
+    const data=await jsonp({action:'list',from,to});
+    if(!data||!data.success)throw new Error(data?.error||'The API returned an invalid response.');
+    renderRows(data.rows||[]);
+  }catch(e){toast(e.message,'error');}
+  finally{setLoading(false);}
+}
+function getRowPayload(tr) {
+  const fields=tr.querySelectorAll('td');
+  const inputs=fields[0].querySelector('input');
+  const editableInputs=[...tr.querySelectorAll('td input')];
+  const selects=[...tr.querySelectorAll('td select')];
+  return {
+    row:Number(tr.dataset.row), originalTreasury:tr.dataset.originalTreasury,
+    treasury:inputs.value, workingPorts:editableInputs[1].value,
+    remoteType:selects[0].value, accessCode:editableInputs[2].value,
+    pcDetails:editableInputs[3].value, adminContact:editableInputs[4].value,
+    remarks:editableInputs[5].value, status:selects[1].value
+  };
+}
+async function updateRow(button) {
+  const tr=button.closest('tr');
+  const payload=getRowPayload(tr);
+  if(!payload.treasury.trim()){toast('Treasury cannot be blank.','error');return;}
+  if(!STATUS_OPTIONS.includes(payload.status)){toast('Please select a valid status before updating.','error');return;}
+  try{
+    ensureApi();button.disabled=true;button.innerHTML='<span class="spinner"></span> Saving';
+    const data=await jsonp({action:'update',payload:JSON.stringify(payload)});
+    if(!data||!data.success)throw new Error(data?.error||'Update failed.');
+    tr.dataset.originalTreasury=payload.treasury;
+    applyDoneFilter();
+    toast(data.message||'Record updated successfully.','success');
+  }catch(e){toast(e.message,'error');}
+  finally{button.disabled=false;button.textContent='Update';}
+}
+function openModal(){ $('configBackdrop').classList.add('open'); }
+function closeModal(){ $('configBackdrop').classList.remove('open'); }
+async function viewConfig(button) {
+  const tr=button.closest('tr');
+  const treasury=tr.querySelector('td:first-child input').value.trim();
+  if(!treasury){toast('Enter a treasury name first.','error');return;}
+  try{
+    ensureApi();button.disabled=true;
+    $('configTitle').textContent='Configuration · '+treasury;
+    $('configContent').innerHTML='<div class="loading-state"><span class="spinner"></span> Loading configuration…</div>';
+    openModal();
+    const data=await jsonp({action:'config',treasury});
+    if(!data||!data.success)throw new Error(data?.error||'Could not load configuration.');
+    if(!data.found){$('configContent').innerHTML='<div class="loading-state">No matching configuration was found for this treasury.</div>';return;}
+    $('configContent').innerHTML='<div class="config-grid">'+(data.fields||[]).map(f=>`
+      <div class="config-item"><div class="config-label">${escapeHtml(f.label)}</div><div class="config-value">${escapeHtml(f.value)||'—'}</div></div>`).join('')+'</div>';
+  }catch(e){$('configContent').innerHTML=`<div class="loading-state">${escapeHtml(e.message)}</div>`;toast(e.message,'error');}
+  finally{button.disabled=false;}
+}
+$('searchBtn').addEventListener('click',searchRecords);
+$('hideDone').addEventListener('change',applyDoneFilter);
+$('tableSearch').addEventListener('input',()=>{currentPage=1;applyTableView();});
+$('pageSize').addEventListener('change',()=>{currentPage=1;applyTableView();});
+document.querySelector('thead').addEventListener('click',e=>{
+  const th=e.target.closest('th.sortable');if(!th)return;
+  const col=Number(th.dataset.col);
+  if(sortColumn===col)sortDirection*=-1;else{sortColumn=col;sortDirection=1;}
+  currentPage=1;applyTableView();
+});
+$('recordsBody').addEventListener('input',e=>{if(e.target.matches('input'))applyTableView();});
+$('recordsBody').addEventListener('change',e=>{if(e.target.matches('select'))applyTableView();});
+$('resetBtn').addEventListener('click',()=>{
+  $('fromDate').value='';$('toDate').value='';$('tableSearch').value='';$('hideDone').checked=true;
+  loadedRowCount=0;currentPage=1;sortColumn=-1;sortDirection=1;
+  $('recordsBody').innerHTML='<tr><td colspan="11" class="empty">Select dates, then click Search Records.</td></tr>';
+  $('resultLabel').textContent='Choose a date range and search records.';
+  $('pageInfo').textContent='No records';$('pageButtons').innerHTML='';$('matchLabel').textContent='';
+});
+$('recordsBody').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-action]');if(!b)return;
+  if(b.dataset.action==='update')updateRow(b);
+  if(b.dataset.action==='config')viewConfig(b);
+});
+$('closeModal').addEventListener('click',closeModal);
+$('configBackdrop').addEventListener('click',e=>{if(e.target===$('configBackdrop'))closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+</script>
+</body>
+</html>

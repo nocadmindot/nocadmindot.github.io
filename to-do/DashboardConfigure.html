@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Branch Dashboard Configuration</title>
+<link rel="stylesheet" href="../css/bootstrap.min.css">
+<link rel="stylesheet" href="../css/bootstrap-icons.min.css">
+<link rel="stylesheet" href="../css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" href="../css/select2.min.css">
+<link rel="stylesheet" href="../css/select2-bootstrap-5-theme.min.css">
+<link rel="stylesheet" href="../css/flatpickr.min.css">
+<link rel="stylesheet" href="../css/sweetalert2.min.css">
+<link rel="stylesheet" href="../css/all-in-one.css">
+<style>
+/* Page-specific layout; visual language and shared components come from all-in-one.css */
+.page-header .page-header-left h1 { margin-bottom:4px; }
+.page-header .page-header-left p { margin:0; }
+.config-notice { display:flex; gap:10px; align-items:flex-start; padding:13px 16px; border-radius:10px; margin-bottom:18px; }
+.config-notice i { font-size:1.1rem; }
+.config-section-title { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.config-section-title h5 { margin:0; }
+.config-form-panel { padding:18px; border:1px solid var(--bs-border-color, #dee2e6); border-radius:12px; margin:16px 0; }
+.branch-box { border:1px solid var(--bs-border-color, #dee2e6); border-radius:10px; padding:12px; max-height:220px; overflow:auto; }
+.branch-search-wrap { position:sticky; top:-12px; z-index:2; padding:0 0 9px; background:var(--bs-body-bg,#fff); }
+.branch-search-wrap .input-group-text { background:var(--bs-tertiary-bg,#f8f9fa); }
+.branch-row { display:flex; align-items:center; gap:9px; padding:6px 3px; }
+.branch-row.branch-hidden { display:none; }
+.branch-no-results { display:none; padding:10px 3px; color:var(--bs-secondary-color,#6c757d); font-size:.875rem; }
+.branch-row input { width:auto; margin:0; }
+.branch-row label { margin:0; font-weight:400; }
+.config-table-wrap { overflow-x:auto; }
+.config-table { width:100%; border-collapse:collapse; font-size:.9rem; }
+.config-table th,.config-table td { padding:11px 10px; border-bottom:1px solid var(--bs-border-color, #dee2e6); text-align:left; vertical-align:middle; }
+.config-table th { white-space:nowrap; font-weight:600; }
+.config-tag { display:inline-flex; align-items:center; border-radius:30px; padding:4px 10px; font-size:.78rem; background:var(--bs-tertiary-bg, #eef3f8); }
+.branch-chip-list { display:flex; flex-wrap:wrap; align-items:center; gap:5px; max-width:270px; }
+.branch-chip { display:inline-flex; align-items:center; border-radius:999px; padding:4px 9px; background:var(--bs-tertiary-bg,#eef3f8); border:1px solid var(--bs-border-color,#dee2e6); font-size:.75rem; line-height:1.2; white-space:nowrap; }
+.branch-more-btn { border:0; background:transparent; color:var(--bs-primary,#0d6efd); font-size:.78rem; font-weight:600; padding:3px 5px; white-space:nowrap; }
+.config-icon-btn { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border:1px solid var(--bs-border-color,#dee2e6); border-radius:8px; background:transparent; color:var(--bs-body-color); }
+.config-icon-btn:hover { background:var(--bs-tertiary-bg,#f1f3f5); }
+.config-icon-btn.delete { color:#dc3545; }
+.config-actions { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+.config-switch { display:inline-flex; align-items:center; gap:8px; cursor:pointer; white-space:nowrap; }
+.config-switch input { appearance:none; -webkit-appearance:none; width:38px; height:21px; border-radius:999px; background:#adb5bd; position:relative; cursor:pointer; outline:none; transition:background .2s; margin:0; flex:0 0 auto; }
+.config-switch input::before { content:''; position:absolute; width:15px; height:15px; border-radius:50%; background:#fff; left:3px; top:3px; transition:transform .2s; box-shadow:0 1px 3px #0003; }
+.config-switch input:checked { background:#198754; }
+.config-switch input:checked::before { transform:translateX(17px); }
+.config-switch input:disabled { opacity:.55; cursor:wait; }
+.branch-modal-backdrop { display:none; position:fixed; inset:0; z-index:3000; background:#ffffff3d; align-items:center; justify-content:center; padding:18px; }
+.branch-modal-backdrop.show { display:flex; }
+.branch-modal { width:min(520px,100%); max-height:min(75vh,650px); overflow:hidden; border-radius:14px; background:var(--bs-body-bg,#fff); color:var(--bs-body-color,#212529); box-shadow:0 15px 50px #0003; }
+.branch-modal-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--bs-border-color,#dee2e6); }
+.branch-modal-body { padding:18px; overflow:auto; max-height:calc(75vh - 130px); }
+.branch-modal-codes { display:flex; flex-wrap:wrap; gap:8px; }
+.branch-modal-foot { display:flex; justify-content:flex-end; padding:12px 18px; border-top:1px solid var(--bs-border-color,#dee2e6); }
+.config-status { min-height:22px; margin-top:12px; }
+#loading { display:none; position:fixed; inset:0; z-index:2000; background:rgba(255,255,255,.78); align-items:center; justify-content:center; color:#123d68; font-weight:600; }
+#loading .loading-card { background:white; padding:24px 30px; border-radius:16px; box-shadow:0 8px 30px #0002; }
+.hidden { display:none !important; }
+.tab-pane { display:none; }
+.tab-pane.active-pane { display:block; }
+@media(max-width:767px) {
+ .config-section-title { align-items:flex-start; }
+ .config-form-panel { padding:14px; }
+ .config-table th,.config-table td { padding:9px 8px; }
+}
+</style>
+</head>
+<body>
+<div class="page-header">
+ <div class="page-header-left">
+  <i class="bi bi-sliders"></i>
+  <div><h1>Branch Dashboard Configuration</h1><p>Manage categories, dashboard notices, items and branch assignments</p></div>
+ </div>
+</div>
+<div id="loading"><div class="loading-card"><i class="bi bi-arrow-repeat me-2"></i>Please wait...</div></div>
+<main class="app-card">
+ <div class="config-notice alert alert-info mb-3">
+  <i class="bi bi-info-circle-fill"></i>
+  <div><strong>Administrator configuration</strong><br>This page does not detect or require a branch ID. Branch assignments are selected from the Branches master sheet.</div>
+ </div>
+ <div class="tab-header">
+  <button class="tab-btn active" id="tabCategoriesBtn" type="button" onclick="switchConfigTab('categoriesPane',this)"><i class="bi bi-tags"></i> Categories</button>
+  <button class="tab-btn" id="tabItemsBtn" type="button" onclick="switchConfigTab('itemsPane',this)"><i class="bi bi-grid"></i> Manage Items</button>
+  <button class="tab-btn" id="tabFormBtn" type="button" onclick="switchConfigTab('formPane',this)"><i class="bi bi-plus-circle"></i> Add / Edit Item</button>
+ </div>
+
+ <section id="categoriesPane" class="tab-pane active-pane">
+  <div class="config-section-title">
+   <h5><i class="bi bi-tags me-2"></i>Dashboard Categories</h5>
+   <button class="btn btn-primary-custom" type="button" onclick="showCategoryForm()"><i class="bi bi-plus-circle me-1"></i>Add Category</button>
+  </div>
+  <div id="categoryForm" class="config-form-panel hidden">
+   <label class="form-label">New Category Name</label>
+   <input id="newCategoryName" class="form-control" placeholder="Example: Circulars">
+   <div class="mt-3">
+    <button class="btn btn-primary-custom" type="button" onclick="saveCategory()"><i class="bi bi-save me-1"></i>Save Category</button>
+    <button class="btn btn-outline-custom" type="button" onclick="hideCategoryForm()">Cancel</button>
+   </div>
+  </div>
+  <div id="categoryList" class="config-table-wrap"></div>
+ </section>
+
+ <section id="itemsPane" class="tab-pane">
+  <div class="config-section-title">
+   <h5><i class="bi bi-grid me-2"></i>Dashboard Items</h5>
+   <button class="btn btn-primary-custom" type="button" onclick="newItem()"><i class="bi bi-plus-circle me-1"></i>Add Item</button>
+  </div>
+  <div class="row g-3 align-items-end mb-3">
+   <div class="col-md-6">
+    <label class="form-label">Select Category</label>
+    <select id="categorySelect" class="form-select" onchange="renderItems()"><option value="">Select category</option></select>
+   </div>
+   <div class="col-md-6 text-md-end"><span class="text-muted small">Select a category to view and manage its items.</span></div>
+  </div>
+  <div id="itemList" class="config-table-wrap">Select a category to view its items.</div>
+ </section>
+
+ <section id="formPane" class="tab-pane">
+  <div class="config-section-title">
+   <h5><i class="bi bi-pencil-square me-2"></i><span id="formTitle">Add Item</span></h5>
+  </div>
+  <div id="itemForm" class="config-form-panel">
+   <input type="hidden" id="itemId">
+   <div class="row g-3">
+    <div class="col-md-8"><label class="form-label required">Subject *</label><input id="subject" class="form-control" placeholder="Enter subject"></div>
+    <div class="col-md-4"><label class="form-label">Status</label><select id="itemStatus" class="form-select"><option>Active</option><option>Inactive</option></select></div>
+    <div class="col-12"><label class="form-label">Description</label><textarea id="description" class="form-control" rows="3" placeholder="Enter details"></textarea></div>
+    <div class="col-12"><label class="form-label required">Assign to Branches *</label><div class="branch-box" id="branchList">Loading branches...</div></div>
+    <div class="col-md-6"><label class="form-label">From Date</label><input type="date" id="fromDate" class="form-control"></div>
+    <div class="col-md-6"><label class="form-label">To Date</label><input type="date" id="toDate" class="form-control"></div>
+    <div class="col-12"><label class="form-label">View URL (Optional)</label><input type="url" id="viewURL" class="form-control" placeholder="https://example.com/document"></div>
+   </div>
+   <div class="mt-4 d-flex flex-wrap gap-2">
+    <button class="btn btn-primary-custom" type="button" onclick="saveItem()"><i class="bi bi-save me-1"></i>Save Item</button>
+    <button class="btn btn-outline-custom" type="button" onclick="cancelItem()">Cancel</button>
+   </div>
+  </div>
+ </section>
+ <div class="config-status small" id="statusMessage" role="status" aria-live="polite"></div>
+</main>
+<div class="branch-modal-backdrop" id="branchModal" role="dialog" aria-modal="true" aria-labelledby="branchModalTitle" onclick="if(event.target===this) closeBranchModal()">
+ <div class="branch-modal">
+  <div class="branch-modal-head"><h5 class="mb-0" id="branchModalTitle">Assigned Branches</h5><button type="button" class="btn-close" aria-label="Close" onclick="closeBranchModal()"></button></div>
+  <div class="branch-modal-body"><div id="branchModalCodes" class="branch-modal-codes"></div></div>
+  <div class="branch-modal-foot"><button type="button" class="btn btn-outline-custom" onclick="closeBranchModal()">Close</button></div>
+ </div>
+</div>
+<script src="../js/bootstrap.bundle.min.js"></script>
+<script src="../js/sweetalert2.all.min.js"></script>
+<script>
+function switchConfigTab(paneId, button) {
+ document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active-pane'));
+ document.getElementById(paneId).classList.add('active-pane');
+ document.querySelectorAll('.tab-header .tab-btn').forEach(b => b.classList.remove('active'));
+ if (button) button.classList.add('active');
+}
+</script>
+<script>
+/* ================= CONFIGURATION ================= */
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbxK_fabKeLbxiQ7UiipHnfAsqUlROE0hF2F_XTXNfVELpNtMZwcI7TGMYwOTzwa0T_UuA/exec';
+const ADMIN_KEY = 'n0c@76523764587hkjhgfufhgr1259^#$%$';
+
+/* ================= LOCAL STATE ================= */
+
+let appData = {
+  branches: [],
+  categories: [],
+  items: {}
+};
+
+let jsonpCounter = 0;
+
+/* ================= API COMMUNICATION ================= */
+
+/**
+ * JSONP is used because this page may be opened directly
+ * from the computer and is not necessarily hosted on the
+ * same domain as the Apps Script Web App.
+ */
+function apiRequest(params) {
+  return new Promise((resolve, reject) => {
+    if (!API_URL || API_URL.includes('PASTE_')) {
+      reject(new Error('Please configure the Apps Script API URL.'));
+      return;
+    }
+
+    const callbackName = 'dashboardCallback_' + (++jsonpCounter);
+    const script = document.createElement('script');
+    const query = new URLSearchParams({
+      ...params,
+      key: ADMIN_KEY,
+      callback: callbackName,
+      _: Date.now()
+    });
+
+    let finished = false;
+
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      delete window[callbackName];
+      script.remove();
+    };
+
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('API request timed out. Check the API URL and deployment.'));
+    }, 25000);
+
+    window[callbackName] = response => {
+      clearTimeout(timer);
+      cleanup();
+
+      if (response && response.success) {
+        resolve(response.data);
+      } else {
+        reject(new Error(response?.error || 'API request failed.'));
+      }
+    };
+
+    script.onerror = () => {
+      clearTimeout(timer);
+      cleanup();
+      reject(new Error('Unable to connect to the Apps Script API.'));
+    };
+
+    script.src = API_URL + (API_URL.includes('?') ? '&' : '?') + query.toString();
+    document.body.appendChild(script);
+  });
+}
+
+function showLoading(show) {
+  document.getElementById('loading').style.display =
+    show ? 'flex' : 'none';
+}
+
+function message(text, isError = false) {
+  const el = document.getElementById('statusMessage');
+  el.textContent = text;
+  el.style.color = isError ? '#b42318' : '#287044';
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[ch]));
+}
+
+/* ================= INITIAL LOAD ================= */
+
+async function loadData() {
+  showLoading(true);
+  message('');
+
+  try {
+    const data = await apiRequest({ action:'init' });
+
+    appData.branches = data.branches || [];
+    appData.categories = data.categories || [];
+    appData.items = data.items || {};
+
+    renderCategories();
+    renderCategorySelect();
+    renderItems();
+
+    message('Configuration data loaded successfully.');
+  } catch (err) {
+    message(err.message, true);
+  } finally {
+    showLoading(false);
+  }
+}
+
+/* ================= CATEGORY MANAGEMENT ================= */
+
+function renderCategories() {
+  const el = document.getElementById('categoryList');
+
+  if (!appData.categories.length) {
+    el.innerHTML = '<p>No categories available.</p>';
+    return;
+  }
+
+  el.innerHTML = `
+    <table class="config-table table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Worksheet</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${appData.categories.map(c => `
+          <tr>
+            <td>${escapeHtml(c.categoryName)}</td>
+            <td>${escapeHtml(c.sheetName)}</td>
+            <td>
+              <label class="config-switch" title="${String(c.status || 'Active').toLowerCase() === 'active' ? 'Deactivate category' : 'Activate category'}">
+                <input type="checkbox" ${String(c.status || 'Active').toLowerCase() === 'active' ? 'checked' : ''}
+                  aria-label="${String(c.status || 'Active').toLowerCase() === 'active' ? 'Deactivate' : 'Activate'} ${escapeHtml(c.categoryName)}"
+                  onchange="toggleCategoryStatus('${escapeHtml(c.categoryId)}',this)">
+                <span class="small">${String(c.status || 'Active').toLowerCase() === 'active' ? 'Active' : 'Inactive'}</span>
+              </label>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderCategorySelect() {
+  const select = document.getElementById('categorySelect');
+  const previous = select.value;
+
+  select.innerHTML = '<option value="">Select category</option>' +
+    appData.categories.map(c =>
+      `<option value="${escapeHtml(c.categoryId)}">${escapeHtml(c.categoryName)}</option>`
+    ).join('');
+
+  if (appData.categories.some(c => c.categoryId === previous)) {
+    select.value = previous;
+  } else if (appData.categories.length) {
+    select.value = appData.categories[0].categoryId;
+  }
+}
+
+function showCategoryForm() {
+  document.getElementById('categoryForm').classList.remove('hidden');
+  document.getElementById('newCategoryName').focus();
+}
+
+function hideCategoryForm() {
+  document.getElementById('categoryForm').classList.add('hidden');
+  document.getElementById('newCategoryName').value = '';
+}
+
+async function saveCategory() {
+  const name = document.getElementById('newCategoryName').value.trim();
+
+  if (!name) {
+    message('Enter a category name.', true);
+    return;
+  }
+
+  showLoading(true);
+
+  try {
+    await apiRequest({
+      action:'saveCategory',
+      categoryName:name
+    });
+
+    hideCategoryForm();
+    await loadData();
+    message('Category created successfully.');
+  } catch (err) {
+    message(err.message, true);
+  } finally {
+    showLoading(false);
+  }
+}
+
+async function toggleCategoryStatus(id, toggle) {
+  const category = appData.categories.find(c => String(c.categoryId) === String(id));
+  if (!category) return;
+
+  const previousStatus = String(category.status || 'Active');
+  const nextStatus = toggle.checked ? 'Active' : 'Inactive';
+  if (nextStatus === 'Inactive' && !confirm('Deactivate this category? Its worksheet and existing data will be retained.')) {
+    toggle.checked = true;
+    return;
+  }
+
+  toggle.disabled = true;
+  try {
+    await apiRequest({
+      action:'updateCategoryStatus',
+      categoryId:id,
+      status:nextStatus
+    });
+    category.status = nextStatus;
+    renderCategories();
+    message(`Category ${nextStatus === 'Active' ? 'activated' : 'deactivated'} successfully.`);
+  } catch (err) {
+    toggle.checked = previousStatus.toLowerCase() === 'active';
+    toggle.disabled = false;
+    message(err.message, true);
+  }
+}
+
+async function deactivateCategory(id) {
+  if (!confirm('Deactivate this category? Its worksheet and existing data will be retained.')) {
+    return;
+  }
+
+  showLoading(true);
+
+  try {
+    await apiRequest({
+      action:'deleteCategory',
+      categoryId:id
+    });
+
+    await loadData();
+    message('Category deactivated.');
+  } catch (err) {
+    message(err.message, true);
+  } finally {
+    showLoading(false);
+  }
+}
+
+/* ================= BRANCH SELECTION ================= */
+
+function renderBranches(selected = '') {
+  const selectedList = selected
+    ? selected.split(',').map(x => x.trim().toLowerCase())
+    : [];
+
+  const allChecked = selectedList.includes('all');
+
+  let html = `
+    <div class="branch-search-wrap">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" id="branchSearchInput" class="form-control"
+          placeholder="Search branch by name or code..." autocomplete="off"
+          oninput="filterBranchOptions(this.value)" aria-label="Search branches">
+      </div>
+    </div>
+    <div class="branch-row branch-all-row">
+      <input type="checkbox" id="branch_ALL"
+        ${allChecked ? 'checked' : ''}
+        onchange="toggleAllBranches(this.checked)">
+      <label for="branch_ALL"><strong>ALL BRANCHES</strong></label>
+    </div>
+    <hr style="border:0;border-top:1px solid #e2e8f0">
+  `;
+
+  html += appData.branches.map((b, i) => {
+    const checked = selectedList.includes(String(b.branchId).toLowerCase());
+    const id = 'branch_' + i;
+    const searchable = `${b.branchId} ${b.branchName}`.toLowerCase();
+
+    return `
+      <div class="branch-row branch-option" data-search="${escapeHtml(searchable)}">
+        <input type="checkbox" class="branch-choice"
+          id="${id}" value="${escapeHtml(b.branchId)}"
+          ${checked && !allChecked ? 'checked' : ''}
+          ${allChecked ? 'disabled' : ''}>
+        <label for="${id}">
+          ${escapeHtml(b.branchId)} - ${escapeHtml(b.branchName)}
+        </label>
+      </div>`;
+  }).join('');
+  html += '<div id="branchNoResults" class="branch-no-results">No matching branches found.</div>';
+
+  document.getElementById('branchList').innerHTML =
+    html || 'No branches found in the Branches sheet.';
+}
+
+function filterBranchOptions(query = '') {
+  const term = String(query).trim().toLowerCase();
+  const rows = Array.from(document.querySelectorAll('#branchList .branch-option'));
+  let visible = 0;
+  rows.forEach(row => {
+    const match = !term || (row.dataset.search || '').includes(term);
+    row.classList.toggle('branch-hidden', !match);
+    if (match) visible++;
+  });
+  const noResults = document.getElementById('branchNoResults');
+  if (noResults) noResults.style.display = visible ? 'none' : 'block';
+}
+
+function toggleAllBranches(checked) {
+  document.querySelectorAll('.branch-choice').forEach(box => {
+    box.checked = false;
+    box.disabled = checked;
+  });
+}
+
+function getAssignedBranches() {
+  const all = document.getElementById('branch_ALL');
+
+  if (all && all.checked) return 'ALL';
+
+  return Array.from(document.querySelectorAll('.branch-choice:checked'))
+    .map(box => box.value)
+    .join(',');
+}
+
+/* ================= ITEM FORM ================= */
+
+function newItem() {
+  const categoryId = document.getElementById('categorySelect').value;
+
+  if (!categoryId) {
+    message('Create or select a category first.', true);
+    return;
+  }
+
+  clearItemForm();
+  document.getElementById('formTitle').textContent = 'Add New Item';
+  document.getElementById('itemForm').classList.remove('hidden');
+  switchConfigTab('formPane', document.getElementById('tabFormBtn'));
+  renderBranches();
+  document.getElementById('subject').focus();
+}
+
+function clearItemForm() {
+  document.getElementById('itemId').value = '';
+  document.getElementById('subject').value = '';
+  document.getElementById('description').value = '';
+  document.getElementById('fromDate').value = '';
+  document.getElementById('toDate').value = '';
+  document.getElementById('viewURL').value = '';
+  document.getElementById('itemStatus').value = 'Active';
+}
+
+function cancelItem() {
+  document.getElementById('itemForm').classList.add('hidden');
+  clearItemForm();
+  switchConfigTab('itemsPane', document.getElementById('tabItemsBtn'));
+}
+
+function editItem(categoryId, itemId) {
+  const item = (appData.items[categoryId] || [])
+    .find(x => x.itemId === itemId);
+
+  if (!item) return;
+
+  document.getElementById('categorySelect').value = categoryId;
+  document.getElementById('itemId').value = item.itemId;
+  document.getElementById('subject').value = item.subject;
+  document.getElementById('description').value = item.description;
+  document.getElementById('fromDate').value = item.fromDate;
+  document.getElementById('toDate').value = item.toDate;
+  document.getElementById('viewURL').value = item.viewURL;
+  document.getElementById('itemStatus').value = item.status || 'Active';
+
+  document.getElementById('formTitle').textContent = 'Edit Item';
+  document.getElementById('itemForm').classList.remove('hidden');
+  switchConfigTab('formPane', document.getElementById('tabFormBtn'));
+
+  renderBranches(item.assignedBranches);
+  window.scrollTo({ top:document.getElementById('itemForm').offsetTop - 20, behavior:'smooth' });
+}
+
+async function saveItem() {
+  const categoryId = document.getElementById('categorySelect').value;
+  const subject = document.getElementById('subject').value.trim();
+  const assignedBranches = getAssignedBranches();
+
+  if (!categoryId) {
+    message('Select a category.', true);
+    return;
+  }
+
+  if (!subject) {
+    message('Subject is required.', true);
+    return;
+  }
+
+  if (!assignedBranches) {
+    message('Select ALL or at least one branch.', true);
+    return;
+  }
+
+  const fromDate = document.getElementById('fromDate').value;
+  const toDate = document.getElementById('toDate').value;
+
+  if (fromDate && toDate && toDate < fromDate) {
+    message('To Date cannot be earlier than From Date.', true);
+    return;
+  }
+
+  const url = document.getElementById('viewURL').value.trim();
+
+  if (url && !/^https?:\/\//i.test(url)) {
+    message('View URL must start with http:// or https://.', true);
+    return;
+  }
+
+  const params = {
+    action:'saveItem',
+    categoryId,
+    itemId:document.getElementById('itemId').value,
+    subject,
+    description:document.getElementById('description').value,
+    assignedBranches,
+    fromDate,
+    toDate,
+    viewURL:url,
+    status:document.getElementById('itemStatus').value
+  };
+
+  showLoading(true);
+
+  try {
+    await apiRequest(params);
+    cancelItem();
+    await loadData();
+    message('Item saved successfully.');
+  } catch (err) {
+    message(err.message, true);
+  } finally {
+    showLoading(false);
+  }
+}
+
+/* ================= ITEM LIST ================= */
+
+function renderItems() {
+  const categoryId = document.getElementById('categorySelect').value;
+  const el = document.getElementById('itemList');
+
+  if (!categoryId) {
+    el.innerHTML = 'Select a category to view its items.';
+    return;
+  }
+
+  const items = appData.items[categoryId] || [];
+
+  if (!items.length) {
+    el.innerHTML = '<p>No items have been added to this category.</p>';
+    return;
+  }
+
+  el.innerHTML = `
+    <table class="config-table table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Assigned Branches</th>
+          <th>Validity</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(item => {
+          const branches = String(item.assignedBranches || '').split(',').map(x => x.trim()).filter(Boolean);
+          const shownBranches = branches.slice(0, 3);
+          const branchMarkup = branches.length
+            ? `<div class="branch-chip-list">
+                ${shownBranches.map(code => `<span class="branch-chip">${escapeHtml(code)}</span>`).join('')}
+                ${branches.length > 3 ? `<button type="button" class="branch-more-btn" onclick="viewAssignedBranches('${escapeHtml(item.itemId)}')">+${branches.length - 3} View more</button>` : ''}
+              </div>`
+            : '<span class="text-muted small">—</span>';
+          const isActive = String(item.status || 'Active').toLowerCase() === 'active';
+          return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(item.subject)}</strong>
+              ${item.viewURL
+                ? `<br><a href="${escapeHtml(item.viewURL)}" target="_blank" rel="noopener">View URL</a>`
+                : ''}
+            </td>
+            <td>${branchMarkup}</td>
+            <td>${escapeHtml(item.fromDate || 'Any')} – ${escapeHtml(item.toDate || 'No end date')}</td>
+            <td>
+              <label class="config-switch" title="${isActive ? 'Deactivate item' : 'Activate item'}">
+                <input type="checkbox" ${isActive ? 'checked' : ''}
+                  aria-label="${isActive ? 'Deactivate' : 'Activate'} ${escapeHtml(item.subject)}"
+                  onchange="toggleItemStatus('${escapeHtml(categoryId)}','${escapeHtml(item.itemId)}',this)">
+                <span class="small">${isActive ? 'Active' : 'Inactive'}</span>
+              </label>
+            </td>
+            <td>
+              <div class="config-actions">
+                <button type="button" class="config-icon-btn" title="Edit" aria-label="Edit"
+                  onclick="editItem('${escapeHtml(categoryId)}','${escapeHtml(item.itemId)}')"><i class="bi bi-pencil-square"></i></button>
+                <button type="button" class="config-icon-btn delete" title="Delete" aria-label="Delete"
+                  onclick="removeItem('${escapeHtml(categoryId)}','${escapeHtml(item.itemId)}')"><i class="bi bi-trash3"></i></button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function viewAssignedBranches(itemId) {
+  const categoryId = document.getElementById('categorySelect').value;
+  const item = (appData.items[categoryId] || []).find(x => String(x.itemId) === String(itemId));
+  if (!item) return;
+  const branches = String(item.assignedBranches || '').split(',').map(x => x.trim()).filter(Boolean);
+  document.getElementById('branchModalTitle').textContent = `Assigned Branches (${branches.length})`;
+  document.getElementById('branchModalCodes').innerHTML = branches.map(code => `<span class="branch-chip">${escapeHtml(code)}</span>`).join('') || '<span class="text-muted">No branches assigned.</span>';
+  document.getElementById('branchModal').classList.add('show');
+}
+
+function closeBranchModal() {
+  document.getElementById('branchModal').classList.remove('show');
+}
+
+async function toggleItemStatus(categoryId, itemId, toggle) {
+  const item = (appData.items[categoryId] || []).find(x => String(x.itemId) === String(itemId));
+  if (!item) return;
+  const previousStatus = String(item.status || 'Active');
+  const nextStatus = toggle.checked ? 'Active' : 'Inactive';
+  toggle.disabled = true;
+  try {
+    await apiRequest({
+      action:'saveItem',
+      categoryId,
+      itemId:item.itemId,
+      subject:item.subject,
+      description:item.description || '',
+      assignedBranches:item.assignedBranches || '',
+      fromDate:item.fromDate || '',
+      toDate:item.toDate || '',
+      viewURL:item.viewURL || '',
+      status:nextStatus
+    });
+    item.status = nextStatus;
+    renderItems();
+    message(`Item ${nextStatus === 'Active' ? 'activated' : 'deactivated'} successfully.`);
+  } catch (err) {
+    toggle.checked = previousStatus.toLowerCase() === 'active';
+    toggle.disabled = false;
+    message(err.message, true);
+  }
+}
+async function removeItem(categoryId, itemId) {
+  if (!confirm('Permanently delete this item?')) return;
+
+  showLoading(true);
+
+  try {
+    await apiRequest({
+      action:'deleteItem',
+      categoryId,
+      itemId
+    });
+
+    await loadData();
+    message('Item deleted successfully.');
+  } catch (err) {
+    message(err.message, true);
+  } finally {
+    showLoading(false);
+  }
+}
+
+/* ================= START ================= */
+
+loadData();
+</script>
+</body>
+</html>
