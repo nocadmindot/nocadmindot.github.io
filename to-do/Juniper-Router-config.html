@@ -102,7 +102,7 @@ td.actions{white-space:nowrap}.empty{text-align:center;padding:35px;color:var(--
 <script>
 'use strict';
 // Paste the deployed Google Apps Script Web App URL ending in /exec.
-const API_URL = 'https://script.google.com/macros/s/AKfycbwvxk1WnyrSimqcjDAaIbBWsRLQslO38no_jhDqM-So73CzItYEcYcqT2NxFHfPKr6ESQ/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzkBMdKNonn-GXiC_Qzx2ybt-lUTW40a2RlrlQ2PxtrhtPwr34hYu8TKBojr-oso5a7/exec';
 const REMOTE_OPTIONS = [
   'AnyDesk (both Windows& Linux PC)',
   'Ultra Viewer (for windows PC)',
@@ -159,7 +159,7 @@ let sortDirection=1;
 function cellValue(tr,index) {
   const td=tr.cells[index];
   if(!td)return '';
-  if(index===1)return td.dataset.sort||td.textContent.trim();
+  if(index===1)return (td.querySelector('.allowed-date')?.value||'')+' '+(td.querySelector('.allowed-time')?.value||'');
   const control=td.querySelector('input,select');
   return control?control.value:td.textContent.trim();
 }
@@ -222,7 +222,10 @@ function renderRows(rows) {
   body.innerHTML=rows.map(r=>`
     <tr data-row="${Number(r.row)}" data-original-treasury="${escapeHtml(r.treasury)}">
       <td>${inputCell(r.treasury,'treasury')}</td>
-      <td data-sort="${escapeHtml((r.allowedDate||'')+' '+(r.time||''))}"><div class="datetime">${escapeHtml(formatDateTime(r.allowedDate,r.time))}</div></td>
+      <td data-sort="${escapeHtml((r.allowedDate||'')+' '+(r.time||''))}">
+        <input class="allowed-date" type="date" value="${escapeHtml(r.allowedDate||'')}" aria-label="Allowed date">
+        <input class="allowed-time" type="text" value="${escapeHtml(r.time||'')}" aria-label="Allowed time" placeholder="Enter time as text">
+      </td>
       <td>${inputCell(r.workingPorts,'wide')}</td>
       <td>${selectCell(r.remoteType,REMOTE_OPTIONS,true)}</td>
       <td>${inputCell(r.accessCode,'wide')}</td>
@@ -248,16 +251,18 @@ async function searchRecords() {
   finally{setLoading(false);}
 }
 function getRowPayload(tr) {
-  const fields=tr.querySelectorAll('td');
-  const inputs=fields[0].querySelector('input');
-  const editableInputs=[...tr.querySelectorAll('td input')];
-  const selects=[...tr.querySelectorAll('td select')];
   return {
     row:Number(tr.dataset.row), originalTreasury:tr.dataset.originalTreasury,
-    treasury:inputs.value, workingPorts:editableInputs[1].value,
-    remoteType:selects[0].value, accessCode:editableInputs[2].value,
-    pcDetails:editableInputs[3].value, adminContact:editableInputs[4].value,
-    remarks:editableInputs[5].value, status:selects[1].value
+    treasury:tr.querySelector('td:nth-child(1) input').value,
+    allowedDate:tr.querySelector('.allowed-date').value,
+    time:tr.querySelector('.allowed-time').value,
+    workingPorts:tr.querySelector('td:nth-child(3) input').value,
+    remoteType:tr.querySelector('td:nth-child(4) select').value,
+    accessCode:tr.querySelector('td:nth-child(5) input').value,
+    pcDetails:tr.querySelector('td:nth-child(6) input').value,
+    adminContact:tr.querySelector('td:nth-child(7) input').value,
+    remarks:tr.querySelector('td:nth-child(8) input').value,
+    status:tr.querySelector('td:nth-child(9) select').value
   };
 }
 async function updateRow(button) {
